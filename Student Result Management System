@@ -1,0 +1,359 @@
+#include <iostream>
+#include <fstream>
+#include <vector>
+#include <iomanip>
+#include <algorithm>
+using namespace std;
+
+class Student {
+public:
+    int roll;
+    string name;
+    float marks[5];
+    float percentage;
+    float cgpa;
+    char grade;
+
+    void calculate() {
+        float total = 0;
+
+        for (int i = 0; i < 5; i++)
+            total += marks[i];
+
+        percentage = total / 5.0;
+        cgpa = percentage / 9.5;
+
+        if (percentage >= 90)
+            grade = 'A';
+        else if (percentage >= 75)
+            grade = 'B';
+        else if (percentage >= 60)
+            grade = 'C';
+        else if (percentage >= 40)
+            grade = 'D';
+        else
+            grade = 'F';
+    }
+
+    void display() const {
+        cout << left << setw(10) << roll
+             << setw(20) << name
+             << setw(15) << percentage
+             << setw(10) << cgpa
+             << grade << endl;
+    }
+};
+
+vector<Student> students;
+
+// ================= SAVE =================
+void saveToFile() {
+    ofstream file("students.txt");
+
+    for (auto &s : students) {
+        file << s.roll << endl;
+        file << s.name << endl;
+
+        for (int i = 0; i < 5; i++)
+            file << s.marks[i] << " ";
+
+        file << endl;
+    }
+
+    file.close();
+}
+
+// ================= LOAD =================
+void loadFromFile() {
+    students.clear();
+
+    ifstream file("students.txt");
+    if (!file) return;
+
+    Student s;
+
+    while (file >> s.roll) {
+        file.ignore();
+        getline(file, s.name);
+
+        for (int i = 0; i < 5; i++)
+            file >> s.marks[i];
+
+        s.calculate();
+        students.push_back(s);
+    }
+
+    file.close();
+}
+
+// ================= ADD =================
+void addStudent() {
+    Student s;
+
+    cout << "\nEnter Roll Number: ";
+    cin >> s.roll;
+
+    cin.ignore();
+
+    cout << "Enter Name: ";
+    getline(cin, s.name);
+
+    cout << "Enter marks of 5 subjects:\n";
+
+    for (int i = 0; i < 5; i++) {
+        cout << "Subject " << i + 1 << ": ";
+        cin >> s.marks[i];
+    }
+
+    s.calculate();
+    students.push_back(s);
+    saveToFile();
+
+    cout << "\nStudent added successfully.\n";
+}
+
+// ================= VIEW =================
+void viewStudents() {
+    if (students.empty()) {
+        cout << "\nNo records found.\n";
+        return;
+    }
+
+    cout << "\n-------------------------------------------------------------\n";
+    cout << left << setw(10) << "Roll"
+         << setw(20) << "Name"
+         << setw(15) << "Percentage"
+         << setw(10) << "CGPA"
+         << "Grade\n";
+
+    cout << "-------------------------------------------------------------\n";
+
+    for (auto &s : students)
+        s.display();
+}
+
+// ================= SEARCH =================
+void searchStudent() {
+    int roll;
+
+    cout << "\nEnter Roll Number: ";
+    cin >> roll;
+
+    for (auto &s : students) {
+        if (s.roll == roll) {
+            cout << "\nRecord Found\n\n";
+
+            cout << left << setw(10) << "Roll"
+                 << setw(20) << "Name"
+                 << setw(15) << "Percentage"
+                 << setw(10) << "CGPA"
+                 << "Grade\n";
+
+            s.display();
+            return;
+        }
+    }
+
+    cout << "\nStudent not found.\n";
+}
+
+// ================= UPDATE =================
+void updateStudent() {
+    int roll;
+
+    cout << "\nEnter Roll Number: ";
+    cin >> roll;
+
+    for (auto &s : students) {
+        if (s.roll == roll) {
+
+            cout << "\nEnter new marks:\n";
+
+            for (int i = 0; i < 5; i++) {
+                cout << "Subject " << i + 1 << ": ";
+                cin >> s.marks[i];
+            }
+
+            s.calculate();
+            saveToFile();
+
+            cout << "\nRecord updated successfully.\n";
+            return;
+        }
+    }
+
+    cout << "\nStudent not found.\n";
+}
+
+// ================= DELETE =================
+void deleteStudent() {
+    int roll;
+
+    cout << "\nEnter Roll Number: ";
+    cin >> roll;
+
+    for (auto it = students.begin(); it != students.end(); it++) {
+        if (it->roll == roll) {
+            students.erase(it);
+            saveToFile();
+
+            cout << "\nRecord deleted successfully.\n";
+            return;
+        }
+    }
+
+    cout << "\nStudent not found.\n";
+}
+
+// ================= TOPPER =================
+void showTopper() {
+    if (students.empty()) {
+        cout << "\nNo records found.\n";
+        return;
+    }
+
+    Student topper = students[0];
+
+    for (auto &s : students)
+        if (s.cgpa > topper.cgpa)
+            topper = s;
+
+    cout << "\nTOPPER STUDENT\n\n";
+
+    cout << left << setw(10) << "Roll"
+         << setw(20) << "Name"
+         << setw(15) << "Percentage"
+         << setw(10) << "CGPA"
+         << "Grade\n";
+
+    topper.display();
+}
+
+// ================= TOP 3 =================
+void showTop3() {
+    if (students.empty()) {
+        cout << "\nNo records found.\n";
+        return;
+    }
+
+    vector<Student> temp = students;
+
+    sort(temp.begin(), temp.end(),
+         [](Student a, Student b) {
+             if (a.cgpa == b.cgpa)
+                 return a.percentage > b.percentage;
+             return a.cgpa > b.cgpa;
+         });
+
+    cout << "\nTOP 3 STUDENTS\n\n";
+
+    cout << left << setw(10) << "Roll"
+         << setw(20) << "Name"
+         << setw(15) << "Percentage"
+         << setw(10) << "CGPA"
+         << "Grade\n";
+
+    int limit = min(3, (int)temp.size());
+
+    for (int i = 0; i < limit; i++)
+        temp[i].display();
+}
+
+// ================= REPORT CARD =================
+void reportCard() {
+    int roll;
+
+    cout << "\nEnter Roll Number: ";
+    cin >> roll;
+
+    for (auto &s : students) {
+        if (s.roll == roll) {
+
+            cout << "\n================ REPORT CARD ================\n";
+            cout << "Roll No   : " << s.roll << endl;
+            cout << "Name      : " << s.name << endl;
+
+            for (int i = 0; i < 5; i++)
+                cout << "Subject " << i + 1 << " : " << s.marks[i] << endl;
+
+            cout << "--------------------------------------------\n";
+            cout << "Percentage: " << s.percentage << endl;
+            cout << "CGPA      : " << s.cgpa << endl;
+            cout << "Grade     : " << s.grade << endl;
+            cout << "============================================\n";
+
+            return;
+        }
+    }
+
+    cout << "\nStudent not found.\n";
+}
+
+// ================= CSV EXPORT (NEW) =================
+void exportCSV() {
+    ofstream file("students_report.csv");
+
+    if (!file) {
+        cout << "\nError creating CSV file.\n";
+        return;
+    }
+
+    file << "Roll,Name,Percentage,CGPA,Grade\n";
+
+    for (auto &s : students) {
+        file << s.roll << ","
+             << s.name << ","
+             << s.percentage << ","
+             << s.cgpa << ","
+             << s.grade << "\n";
+    }
+
+    file.close();
+
+    cout << "\nCSV Exported successfully (students_report.csv)\n";
+}
+
+// ================= MAIN =================
+int main() {
+    loadFromFile();
+
+    int choice;
+
+    do {
+        cout << "\n========== STUDENT RESULT SYSTEM ==========\n";
+        cout << "1. Add Student\n";
+        cout << "2. View Students\n";
+        cout << "3. Search Student\n";
+        cout << "4. Update Student\n";
+        cout << "5. Delete Student\n";
+        cout << "6. Show Topper\n";
+        cout << "7. Show Top 3\n";
+        cout << "8. Report Card\n";
+        cout << "9. Export CSV\n";
+        cout << "10. Exit\n";
+
+        cout << "Enter choice: ";
+        cin >> choice;
+
+        switch (choice) {
+        case 1: addStudent(); break;
+        case 2: viewStudents(); break;
+        case 3: searchStudent(); break;
+        case 4: updateStudent(); break;
+        case 5: deleteStudent(); break;
+        case 6: showTopper(); break;
+        case 7: showTop3(); break;
+        case 8: reportCard(); break;
+        case 9: exportCSV(); break;
+        case 10: cout << "\nProgram terminated.\n"; break;
+        default: cout << "\nInvalid choice.\n";
+        }
+
+    } while (choice != 10);
+
+    return 0;
+}
+/*
+g++ res.cpp -o res.exe
+./res.exe
+*/
